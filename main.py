@@ -23,18 +23,7 @@ app.include_router(admin.router)
 @app.get("/", tags=["Health"])
 def health_check():
     return {"status": "ok", "message": "Smart RFID Attendance API v2.0 is running"}
-import os
-
-@app.get("/api/check-env")
-def check_env():
-    url = os.getenv("DATABASE_URL", "MISSING")
-    return {
-        "length": len(url),
-        "starts_with": url[:16],
-        "pass_tail": url.split("@")[0][-6:] if "@" in url else "NO_AT",
-        "host": url.split("@")[1] if "@" in url else "NO_AT"
-    }
-
+ 
 
 
 
