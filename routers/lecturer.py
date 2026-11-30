@@ -13,14 +13,28 @@ from dependencies import require_roles
 router = APIRouter(prefix="/api", tags=["Lecturer"])
 
 
+def _ensure_lecturer_access(db: Session, current_user: models.User, target_lecturer_id: int):
+    """التأكد إن الدكتور بيدخل على بياناته ومحاضراته هو بس (الأدمن مسموحله الكل)"""
+    if current_user.role == "lecturer":
+        lecturer = db.query(models.Lecturer).filter_by(user_id=current_user.id).first()
+        if not lecturer or lecturer.id != target_lecturer_id:
+            raise HTTPException(status_code=403, detail="ليس لديك صلاحية للوصول لبيانات دكتور آخر")
+
+
 @router.get("/lecturers/{lecturer_id}/courses")
 def get_lecturer_courses(
     lecturer_id: int,
     db: Session = Depends(get_db),
     current_user: models.User = Depends(require_roles("lecturer", "admin")),
 ):
+    _ensure_lecturer_access(db, current_user, lecturer_id)
+    if not db.query(models.Lecturer).filter_by(id=lecturer_id).first():
+        raise HTTPException(status_code=404, detail="الدكتور غير موجود")
+
     links = db.query(models.LecturerCourse).filter_by(lecturer_id=lecturer_id).all()
     course_ids = [link.course_id for link in links]
+    if not course_ids:
+        return []
     return db.query(models.Course).filter(models.Course.id.in_(course_ids)).all()
 
 
@@ -60,12 +74,20 @@ def start_session(
     db: Session = Depends(get_db),
     current_user: models.User = Depends(require_roles("lecturer", "admin")),
 ):
+    _ensure_lecturer_access(db, current_user, data.lecturer_id)
+
     if not db.query(models.Course).filter_by(id=data.course_id).first():
         raise HTTPException(status_code=404, detail="المقرر غير موجود")
     if not db.query(models.Lecturer).filter_by(id=data.lecturer_id).first():
         raise HTTPException(status_code=404, detail="الدكتور غير موجود")
     if not db.query(models.Device).filter_by(id=data.device_id, is_active=True).first():
         raise HTTPException(status_code=404, detail="الجهاز غير موجود أو غير مفعل")
+
+    assigned = db.query(models.LecturerCourse).filter_by(
+        lecturer_id=data.lecturer_id, course_id=data.course_id
+    ).first()
+    if not assigned:
+        raise HTTPException(status_code=403, detail="هذا الدكتور غير معيّن لتدريس هذا المقرر")
 
     open_session = (
         db.query(models.LectureSession)
@@ -99,6 +121,7 @@ def end_session(
     session = db.query(models.LectureSession).filter_by(id=session_id).first()
     if not session:
         raise HTTPException(status_code=404, detail="الجلسة غير موجودة")
+    _ensure_lecturer_access(db, current_user, session.lecturer_id)
     if session.status == "closed":
         raise HTTPException(status_code=400, detail="الجلسة مغلقة بالفعل")
 
@@ -134,6 +157,7 @@ def get_session_report(
     session = db.query(models.LectureSession).filter_by(id=session_id).first()
     if not session:
         raise HTTPException(status_code=404, detail="الجلسة غير موجودة")
+    _ensure_lecturer_access(db, current_user, session.lecturer_id)
 
     course = db.query(models.Course).filter_by(id=session.course_id).first()
     enrollments = db.query(models.CourseEnrollment).filter_by(course_id=session.course_id).all()
