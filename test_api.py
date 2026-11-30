@@ -3,12 +3,11 @@ import sys
 import time
 import urllib.error
 import urllib.request
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 
 if hasattr(sys.stdout, "reconfigure"):
     sys.stdout.reconfigure(encoding="utf-8")
-
-BASE_URL = "http://127.0.0.1:8000"
+BASE_URL = "https://smart-rfid-attendance-backend.vercel.app"
 DEVICE_CODE = "ESP32_HALL_1"
 DEVICE_API_KEY = "SECRET_KEY_123"
 
@@ -113,7 +112,7 @@ def main():
     session_id = session_data["session_id"]
 
     ts = int(time.time())
-    now = datetime.now()
+    now = datetime.now(timezone.utc).replace(tzinfo=None)
     checkin_time = (now + timedelta(minutes=1)).isoformat(timespec="seconds")
     checkout_time = (now + timedelta(minutes=10)).isoformat(timespec="seconds")
 
