@@ -26,7 +26,7 @@ def get_allowed_origins(raw_origins: str | None = None) -> list[str]:
 
 ALLOWED_ORIGINS = get_allowed_origins()
 
-app = FastAPI(title="Smart RFID Attendance System API", version="2.0")
+app = FastAPI(title="Smart RFID Attendance System", telemetry=False)
 
 app.add_middleware(
     CORSMiddleware,
