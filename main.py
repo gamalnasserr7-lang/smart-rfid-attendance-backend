@@ -26,7 +26,7 @@ def get_allowed_origins(raw_origins: str | None = None) -> list[str]:
 
 ALLOWED_ORIGINS = get_allowed_origins()
 
-app = FastAPI(title="Smart RFID Attendance System", telemetry=False)
+app = FastAPI(title="Smart RFID Attendance System")
 
 app.add_middleware(
     CORSMiddleware,
@@ -73,3 +73,5 @@ if __name__ == "__main__":
     assert health_check()["status"] == "ok"
 
     print("✅ كل اختبارات main.py نجحت 100%! الروابط المسموحة حالياً:", ALLOWED_ORIGINS)
+from extra_routes import router as extra_router
+app.include_router(extra_router)

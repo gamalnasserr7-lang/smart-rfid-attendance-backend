@@ -160,7 +160,14 @@ class AuditLog(Base):
 
     changed_by = relationship("User", foreign_keys=[changed_by_user_id])
 
+class CourseMarksScheme(Base):
+    __tablename__ = "course_marks_schemes"
+    id = Column(Integer, primary_key=True, index=True)
+    course_id = Column(Integer, ForeignKey("courses.id"), unique=True, nullable=False, index=True)
+    scheme_json = Column(Text, nullable=False)
+    updated_at = Column(DateTime, default=datetime.now, onupdate=datetime.now, nullable=False)
 
+    course = relationship("Course")
 if __name__ == "__main__":
     from sqlalchemy import create_engine
     from sqlalchemy.exc import IntegrityError
