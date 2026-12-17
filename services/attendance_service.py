@@ -226,10 +226,12 @@ def process_scan(
             "message": "تم تسجيل الدخول (متأخر)" if is_late else "تم تسجيل الدخول بنجاح",
         }
 
-    # الحالة الثانية: تسجيل خروج (Check-out)
+      # الحالة الثانية: تسجيل خروج (Check-out)
     if record.check_out_time is None:
-        min_checkout_time = record.check_in_time + timedelta(minutes=session.min_checkout_minutes)
+        effective_min_minutes = max(session.min_checkout_minutes or 0, 2)
+        min_checkout_time = record.check_in_time + timedelta(minutes=effective_min_minutes)
         if scan_time < min_checkout_time:
+            remaining_seconds = int((min_checkout_time - scan_time).total_seconds())
             db.commit()
             return {
                 "status": "rejected",
@@ -237,9 +239,11 @@ def process_scan(
                 "reason": "too_soon",
                 "action": "too_soon",
                 "event_id": clean_event_id,
+                "session_id": session.id,
                 "student_name": student_name,
-                "message": f"مسجل دخول بالفعل. انتظر {session.min_checkout_minutes} دقيقة قبل الخروج",
+                "message": f"مسجل دخول بالفعل. انتظر {effective_min_minutes} دقيقة قبل الخروج (متبقي {remaining_seconds} ثانية)",
             }
+
 
         db.add(
             models.AttendanceEvent(
